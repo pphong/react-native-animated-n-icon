@@ -1,75 +1,224 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/HelloWave';
-import ParallaxScrollView from '@/components/ParallaxScrollView';
-import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
+import Button from "@/components/Button";
+import { useRef, useState } from "react";
+import {
+  Animated,
+  Dimensions,
+  Easing,
+  StyleSheet,
+  View
+} from "react-native";
 
 export default function HomeScreen() {
+  const positionX = useRef(new Animated.Value(0)).current;
+  const positionY = useRef(new Animated.Value(0)).current;
+  const scale = useRef(new Animated.Value(1)).current;
+  const rotate = useRef(new Animated.Value(0)).current;
+  const opacity = useRef(new Animated.Value(1)).current;
+
+  const [visible, setVisible] = useState(true);
+
+  const rotateValue = useRef(0);
+  const scaleValue = useRef(1);
+
+  rotate.addListener(({ value }) => {
+    rotateValue.current = value;
+  });
+  scale.addListener(({ value }) => {
+    scaleValue.current = value;
+  });
+
+  // Move left
+  const moveLeft = () => {
+    Animated.timing(positionX, {
+      toValue: -100,
+      duration: 500,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  // Move right
+  const moveRight = () => {
+    Animated.timing(positionX, {
+      toValue: 100,
+      duration: 500,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  // Jump (move up then down)
+  const jump = () => {
+    Animated.sequence([
+      Animated.timing(positionY, {
+        toValue: -100,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+      Animated.timing(positionY, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
+
+  // Reset position, scale, rotate
+  const reset = () => {
+    Animated.parallel([
+      Animated.timing(positionX, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+      Animated.timing(positionY, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+      Animated.timing(scale, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+      Animated.timing(rotate, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+      Animated.timing(opacity, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+    ]).start();
+    setVisible(true);
+  };
+
+  // Hide / Show
+  const toggleVisibility = () => {
+    setVisible(!visible);
+    Animated.timing(opacity, {
+      toValue: visible ? 0 : 1,
+      duration: 300,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  // Rotate left
+  const rotateLeft = () => {
+    Animated.timing(rotate, {
+      toValue: rotateValue.current - 45,
+      duration: 400,
+      easing: Easing.linear,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  // Rotate right
+  const rotateRight = () => {
+    Animated.timing(rotate, {
+      toValue: rotateValue.current + 45,
+      duration: 400,
+      easing: Easing.linear,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  // Bigger
+  const bigger = () => {
+    Animated.timing(scale, {
+      toValue: scaleValue.current + 0.2,
+      duration: 300,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  // Smaller
+  const smaller = () => {
+    Animated.timing(scale, {
+      toValue: Math.max(0.2, scaleValue.current - 0.2),
+      duration: 300,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  const rotateInterpolate = rotate.interpolate({
+    inputRange: [-360, 360],
+    outputRange: ["-360deg", "360deg"],
+  });
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
+    <>
+      <View style={styles.screen}>
+        <Animated.Image
+          source={require("@/assets/images/Hero Knight by Sven.gif")} // GIF trong thư mục assets
+          style={[
+            { width: 200, height: 200 },
+            styles.charactor,
+            {
+              opacity,
+              transform: [
+                { translateX: positionX },
+                { translateY: positionY },
+                { scale },
+                { rotate: rotateInterpolate },
+              ],
+            },
+          ]}
         />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+        <View style={[styles.controllers, styles.borderDash]}>
+          <View style={[styles.innerBoder, styles.gap12]}>
+            <Button customStyle={styles.buttons} label="Left" onPress={moveLeft}></Button>
+            <Button customStyle={styles.buttons} label="Jump" onPress={jump}></Button>
+            <Button customStyle={styles.buttons} label="Right" onPress={moveRight}></Button>
+            <Button customStyle={styles.buttons} label="Hide/Show" onPress={toggleVisibility}></Button>
+            <Button customStyle={styles.buttons} label="Reset" onPress={reset}></Button>
+            <Button customStyle={styles.buttons} label="Rotate L" onPress={rotateLeft}></Button>
+            <Button customStyle={styles.buttons} label="Rotate R" onPress={rotateRight}></Button>
+          </View>
+        </View>
+      </View>
+    </>
   );
 }
+const { width } = Dimensions.get("window");
+const inbound = width - 32;
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
+  screen: {
+    backgroundColor: "#0b425f",
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  charactor: {},
+  controllers: {
+    height: 500,
+    width: inbound,
+    padding: 5,
+  },
+  innerBoder: {
+    height: "100%",
+    width: "100%",
+    borderWidth: 2,
+    borderStyle: "dotted",
+    borderRadius: 12,
+    borderColor: "#337fa8ff",
+    padding: 5,
+  },
+  borderDash: {
+    borderWidth: 3,
+    borderStyle: "dashed",
+    borderRadius: 12,
+    borderColor: "#337fa8ff",
+  },
+  gap12: {
+    gap: 12
+  },
+  buttons: {
+    height: 40,
+    flex:1,
+    justifyContent: 'center',
     alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
+    backgroundColor: "#32e3abff"
+  }
 });
